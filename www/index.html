@@ -1,11 +1,221 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMZ APK BUILDER</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d1b;color:white;font-family:Arial}
+header{text-align:center;padding:25px;background:linear-gradient(130deg,#0647a5,#7716bb);border-radius:0 0 25px 25px}
+header h1{color:#61dcff;margin:0}
+.container{max-width:700px;margin:auto;padding:15px}
+.card{background:#121e35;border:1px solid #294b75;border-radius:18px;padding:16px;margin:13px 0}
+h3{color:#60dfff}
+textarea,input,select{width:100%;padding:13px;background:#071326;color:white;border:1px solid #34527c;border-radius:10px;margin:7px 0}
+button{width:100%;padding:13px;border:0;border-radius:11px;color:white;background:linear-gradient(100deg,#087cff,#8c27ed);font-weight:bold;margin:6px 0}
+pre{max-height:400px;overflow:auto;border-radius:12px!important;font-size:12px!important}
+iframe{width:100%;height:350px;background:white;border:0;border-radius:12px}
+#status{font-size:12px;color:#60dfff}
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+
+<body>
+
+<header>
+<h1>👑 AMZ APK BUILDER</h1>
+<p>AI APPLICATION GENERATOR</p>
+<b>GEMINI 3.5 FLASH-LITE</b>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>🤖 AI GENERATOR</h3>
+<textarea id="prompt" rows="5" placeholder="Tulis perintah aplikasi yang ingin dibuat..."></textarea>
+
+<select id="type">
+<option>Android WebView App</option>
+<option>Website App</option>
+<option>Game App</option>
+<option>Utility App</option>
+</select>
+
+<button onclick="generate()">✨ GENERATE APLIKASI</button>
+<p id="status">● AI READY</p>
+</div>
+
+<div class="card">
+<h3>🔑 GEMINI API KEY</h3>
+<input id="api" type="password" placeholder="Masukkan API Key Gemini">
+<button onclick="saveKey()">SIMPAN API KEY</button>
+</div>
+
+<div class="card">
+<h3>💻 HTML CODE EDITOR</h3>
+<textarea id="editor" rows="12" placeholder="Kode AI muncul di sini..." oninput="showCode()"></textarea>
+
+<h3>🌈 HTML SYNTAX HIGHLIGHTING</h3>
+<pre class="language-html"><code id="colored" class="language-html"></code></pre>
+
+<button onclick="copyCode()">📋 COPY CODE</button>
+<button onclick="downloadCode()">📥 DOWNLOAD HTML</button>
+</div>
+
+<div class="card">
+<h3>📱 APP PREVIEW</h3>
+<iframe id="preview" sandbox="allow-scripts allow-forms"></iframe>
+<button onclick="showPreview()">BUKA PREVIEW</button>
+</div>
+
+<div class="card">
+<h3>🔧 AI AUTO FIX</h3>
+<button onclick="autoFix()">PERBAIKI KODE DENGAN AI</button>
+</div>
+
+<div class="card">
+<h3>📦 APK BUILD CENTER</h3>
+<button onclick="buildAPK()">BUILD APK</button>
+<p id="buildstatus">Backend Android Gradle belum terhubung.</p>
+</div>
+
+<div class="card">
+<h3>📁 PROJECT</h3>
+<button onclick="saveProject()">💾 SIMPAN PROJECT</button>
+<button onclick="loadProject()">📂 BUKA PROJECT</button>
+<button onclick="newProject()">🆕 PROJECT BARU</button>
+</div>
+
+</div>
+
+<script>
+const MODEL="gemini-3.5-flash-lite";
+
+function getKey(){
+return document.getElementById("api").value ||
+localStorage.getItem("amz_api") || "";
+}
+
+function saveKey(){
+let key=document.getElementById("api").value.trim();
+if(!key)return alert("Masukkan API Key!");
+localStorage.setItem("amz_api",key);
+alert("API Key tersimpan!");
+}
+
+async function askAI(text){
+let key=getKey();
+if(!key)throw Error("API Key belum dimasukkan!");
+
+let response=await fetch(
+"https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",
+{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"x-goog-api-key":key
+},
+body:JSON.stringify({
+contents:[{
+parts:[{
+text:"Kamu adalah developer profesional. Buat satu file HTML lengkap dan berfungsi berdasarkan perintah ini: "+text+". Keluarkan kode HTML saja tanpa markdown."
+}]
+}]
+})
+});
+
+let data=await response.json();
+if(!response.ok)throw Error(data.error?.message||"AI gagal");
+
+return data.candidates[0].content.parts.map(x=>x.text||"").join("")
+.replace(/^```html\s*/i,"").replace(/```$/,"").trim();
+}
+
+async function generate(){
+let prompt=document.getElementById("prompt").value;
+if(!prompt)return alert("Tulis perintah dahulu!");
+
+try{
+document.getElementById("status").innerText="AI SEDANG MEMBUAT...";
+let code=await askAI("Jenis aplikasi: "+document.getElementById("type").value+". "+prompt);
+document.getElementById("editor").value=code;
+showCode();
+document.getElementById("status").innerText="BERHASIL ✓";
+}catch(e){
+document.getElementById("status").innerText=e.message;
+}
+}
+
+function showCode(){
+let code=document.getElementById("editor").value;
+let el=document.getElementById("colored");
+el.textContent=code;
+Prism.highlightElement(el);
+}
+
+function showPreview(){
+document.getElementById("preview").srcdoc=document.getElementById("editor").value;
+}
+
+function copyCode(){
+let code=document.getElementById("editor").value;
+if(!code)return alert("Belum ada kode!");
+navigator.clipboard.writeText(code).then(()=>alert("Kode disalin!"));
+}
+
+function downloadCode(){
+let code=document.getElementById("editor").value;
+if(!code)return alert("Belum ada kode!");
+let blob=new Blob([code],{type:"text/html"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="AMZ-APP.html";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+async function autoFix(){
+let code=document.getElementById("editor").value;
+if(!code)return alert("Belum ada kode!");
+try{
+document.getElementById("status").innerText="MEMPERBAIKI KODE...";
+let fixed=await askAI("Periksa dan perbaiki error kode HTML ini. Pertahankan fitur yang sudah ada:\n"+code);
+document.getElementById("editor").value=fixed;
+showCode();
+document.getElementById("status").innerText="KODE DIPERBAIKI ✓";
+}catch(e){alert(e.message)}
+}
+
+function saveProject(){
+localStorage.setItem("amz_project",document.getElementById("editor").value);
+alert("Project tersimpan!");
+}
+
+function loadProject(){
+let code=localStorage.getItem("amz_project");
+if(!code)return alert("Belum ada project!");
+document.getElementById("editor").value=code;
+showCode();
+}
+
+function newProject(){
+if(!confirm("Buat project baru?"))return;
+document.getElementById("editor").value="";
+document.getElementById("prompt").value="";
+showCode();
+}
+
+function buildAPK(){
+document.getElementById("buildstatus").innerText=
+"Belum terhubung ke server Android Gradle. Build APK sungguhan membutuhkan backend.";
+}
+</script>
 </body>
 </html>
